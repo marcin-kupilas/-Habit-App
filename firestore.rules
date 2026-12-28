@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only these people can get in. Use lower-case letters.
+    function member() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          'you@example.com',
+          'dad@example.com'
+        ];
+    }
+    // Everyone on the list can look. Each person can only change their own records.
+    match /people/{uid}/{rest=**} {
+      allow read: if member();
+      allow write: if member() && request.auth.uid == uid;
+    }
+  }
+}

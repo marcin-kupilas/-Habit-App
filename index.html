@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Habit calendar</title>
+<meta name="claude:search" content="A shared habit tracker for a small group who keep each other accountable, made for a phone. Each person ticks off daily, weekly, monthly or custom habits, logs their weight on a graph, and sees streaks, averages and trends. Everyone can see everyone's progress but only change their own. Looks like a red tear-off wall calendar with blue pen ticks. Similar to HelloHabit, Loop or Habitica-style trackers.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#cf2a1f">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161518);--ink:light-dark(#1b1a1d,#f1eff2);--dim:light-dark(#625f68,#aaa6b0);--line:light-dark(#dcd9df,#38353d);--fill:light-dark(#f4f2f5,#222026);--red:light-dark(#cf2a1f,#8c1f17);--pen:light-dark(#2f55d4,#8ea6ff);--onpen:light-dark(#fff,#10131f);
+--p0:light-dark(#2f55d4,#6d8cf5);--p1:light-dark(#d9601a,#d96a2b);--p2:light-dark(#0b8f7a,#199e88);--p3:light-dark(#a03fb5,#b55fcb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:88px}
+h1,h2,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:25px;margin:30px 0 8px}p{margin:6px 0}
+button,input,select{font:inherit;color:inherit}button{min-height:44px;border:0;background:none;cursor:pointer;border-radius:8px}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+.wrap{max-width:760px;margin:auto;padding-inline:16px}.dim{color:var(--dim);font-size:15px}
+.go{background:var(--pen);color:var(--onpen);font-weight:600;padding:0 20px}.alt{border:1.5px solid var(--line);font-weight:500;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--red);color:#fff;padding:10px 0 14px}header :focus-visible{outline-color:#fff}
+.who{display:flex;gap:6px;overflow-x:auto;align-items:center}.who button{flex:none;padding:0 14px;color:#fff;font-weight:500}
+.who [aria-pressed=true]{background:#fff;color:#a51d14}.who .set{margin-left:auto}
+.date{display:flex;align-items:flex-end;gap:14px;margin:12px 0}.date .num{font-size:92px;line-height:.78}.date h1{font-size:32px}.date p{margin:2px 0 0}
+.strip{display:grid;grid-template-columns:32px repeat(7,1fr) 32px;gap:2px}.strip button{color:#fff;padding:4px 0;min-height:58px;line-height:1.15;font-size:14px}
+.strip b{display:block;font:700 21px/1.15 "Barlow Condensed",sans-serif}.strip [aria-pressed=true]{background:#fff;color:#a51d14}
+.strip button:disabled{opacity:.55;cursor:default}.strip i{display:block;height:4px;margin:3px 8px 0;border-radius:2px;background:color-mix(in srgb,currentColor 30%,transparent)}.strip i s{display:block;height:4px;border-radius:2px;background:currentColor}
+header.small .big{font-size:36px;margin:14px 0 4px}
+</style>
+<header id="head"><div class="wrap"><h1 class="big" style="margin:14px 0;font-size:36px">Habit calendar</h1></div></header>
+<style>
+.hab{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:9px 0}
+.hab .nm{flex:1;text-align:left;padding:4px 0;line-height:1.3}.nm b{display:block;font-weight:600;font-size:18px;overflow-wrap:anywhere}
+.box{flex:none;width:56px;height:52px;border:2px solid var(--line);border-radius:6px;position:relative;font:700 19px/1 "Barlow Condensed",sans-serif;padding:0}
+.box:disabled{cursor:default}.box.on{border-color:var(--pen)}
+.tick{position:absolute;inset:-7px -8px -3px -1px;width:calc(100% + 9px);height:calc(100% + 10px);fill:none;stroke:var(--pen);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.box.new .tick path{stroke-dasharray:70;animation:ink .28s ease-out}@keyframes ink{from{stroke-dashoffset:70}}
+.box.amt.on{background:var(--pen);color:var(--onpen)}
+.seg{display:flex;background:var(--fill);border-radius:10px;padding:3px;margin:14px 0}.seg button{flex:1;padding:0 4px}.seg [aria-pressed=true]{background:var(--bg);font-weight:600;box-shadow:0 0 0 1.5px var(--pen)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{font-weight:500;color:var(--dim);font-size:14px;text-align:right;padding:6px 0}td{padding:10px 0;border-top:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+td.k{font:700 21px/1.1 "Barlow Condensed",sans-serif}
+.chart{width:100%;height:210px;display:block;touch-action:pan-y}.chart text{fill:var(--dim);font-size:13px}.read{min-height:24px;font-size:15px;font-weight:500;margin:8px 0 2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.empty{padding:30px 0}
+.wk{display:grid;grid-template-columns:minmax(0,1fr) repeat(7,27px);gap:4px;align-items:center;font-size:15px;margin-top:10px}.wk span{overflow-wrap:anywhere}.wk .d{font-size:13px;color:var(--dim);text-align:center}
+.c{height:27px;border:1.5px solid var(--line);border-radius:4px;position:relative}.c .tick{inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);stroke-width:7}.c.off{border:0}.c.off::after{content:"";position:absolute;inset:12px 9px;background:var(--line)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:15px}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:2}nav div{display:grid;grid-template-columns:repeat(4,1fr);max-width:760px;margin:auto}
+nav button{min-height:62px;font-size:14px;color:var(--dim);border-radius:0}nav svg{display:block;margin:0 auto 2px;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}nav [aria-pressed=true]{color:var(--pen);font-weight:600;box-shadow:inset 0 3px var(--pen)}
+</style>
+<main class="wrap" id="main"><p class="dim" style="padding:24px 0">Opening your calendar…</p></main>
+<nav id="nav" hidden><div></div></nav>
+<style>
+dialog{border:0;padding:20px 16px 24px;width:100%;max-width:560px;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink);max-height:92dvh;overflow-y:auto}dialog::backdrop{background:#0009}
+@media(min-width:620px){dialog{margin:auto;border-radius:14px;padding:24px}}
+dialog h2{margin:0 0 10px;font-size:29px;overflow-wrap:anywhere}label,legend{display:block;font-weight:500;margin:14px 0 5px;padding:0}fieldset{border:0;margin:0;padding:0}
+input,select{width:100%;height:48px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;font-size:16px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.days label{margin:0;position:relative}.days input{position:absolute;opacity:0;height:100%;margin:0}.days span{display:grid;place-items:center;height:46px;border:1.5px solid var(--line);border-radius:6px}.days :checked+span{background:var(--pen);color:var(--onpen);border-color:var(--pen)}.days :focus-visible+span{outline:3px solid var(--pen);outline-offset:2px}
+.err{color:light-dark(#b3180d,#ff9a8f);font-weight:500}
+#toast{position:fixed;left:16px;right:16px;bottom:84px;margin:auto;max-width:480px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;z-index:9}
+</style>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="vendor/firebase.js"></script>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script>
+{
+/* ---------- dates: every day is an integer (days since 1970), always from the local calendar ---------- */
+const $=s=>document.querySelector(s), DAY=864e5, main=$('#main'), head=$('#head'), dlg=$('#dlg');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY};
+const isoC={},iso=n=>isoC[n]??=new Date(n*DAY).toISOString().slice(0,10), num=s=>Date.parse(s+'T00:00Z')/DAY, wd=n=>(n+3)%7;
+const fmt=(n,o)=>new Date(n*DAY).toLocaleDateString('en-GB',{timeZone:'UTC',...o});
+const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const start=(n,g)=>{if(g==='day')return n;if(g==='week')return n-wd(n);const [y,m]=iso(n).split('-');return Date.UTC(+y,g==='year'?0:m-1,1)/DAY};
+const step=(s,g,k)=>{if(g==='day')return s+k;if(g==='week')return s+7*k;const [y,m]=iso(s).split('-').map(Number);return g==='year'?Date.UTC(y+k,0,1)/DAY:Date.UTC(y,m-1+k,1)/DAY};
+const GR=['day','week','month','year'];
+
+/* ---------- store: documents by path, with unsaved edits laid on top ---------- */
+let db=null,uid=null,canSave=true,loaded=false,stale=false;
+const RAW={},MG={},Q={},subs={};
+const S={tab:'today',who:null,day:null,grain:'week',range:90,sheet:null};
+const isO=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const deep=(a,b)=>{const o={...(isO(a)?a:{})};for(const k in b||{})o[k]=isO(b[k])?deep(o[k],b[k]):b[k];return o};
+const merge=p=>{const q=Q[p];if(!RAW[p]&&!q?.cur&&!q?.next)delete MG[p];else MG[p]=deep(deep(RAW[p],q?.cur),q?.next)};
+const under=c=>Object.keys(MG).filter(p=>p.startsWith(c+'/')&&!p.slice(c.length+1).includes('/'));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function put(p,patch){
+  const d=db.doc(p);
+  for(let i=0;;i++)try{
+    try{return await d.update(patch)}
+    catch(e){if(e?.code!=='invalid_argument')throw e;if((await d.get()).exists)throw e;return await d.set(patch)}
+  }catch(e){if(i||e?.code!=='unavailable')throw e;await wait(500+Math.random()*900)}
+}
+async function save(p,patch){
+  const q=Q[p]??={};q.next=deep(q.next,patch);merge(p);render();
+  if(q.cur)return;
+  while(q.next){q.cur=q.next;q.next=null;merge(p);
+    try{await put(p,q.cur);if(!RAW[p])RAW[p]=deep({},q.cur)}catch(e){q.next=null;fail(e)}
+    q.cur=null;merge(p)}
+  render();
+}
+function fail(e){
+  if(e?.code==='invalid_argument'){canSave=false;toast('This account can look but not save. Ask whoever set up the calendar to check the database rules.')}
+  else if(e?.code==='quota_exceeded')toast('Storage is full, so that was not saved.');
+  else toast('That did not save. Check your connection and try again.')}
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,6000)};
+function listen(c,cb){if(subs[c])return;subs[c]=db.collection(c).onSnapshot(s=>{
+    const seen=new Set;for(const d of s.docs){const p=c+'/'+d.id;seen.add(p);RAW[p]=d.data();merge(p)}
+    if(!s.metadata.fromCache)for(const p of under(c))if(!seen.has(p)){delete RAW[p];merge(p)}
+    cb?.(s);soon()},()=>{subs[c]=null;stale=true;soon()})}
+let rq;const soon=()=>{rq??=requestAnimationFrame(()=>{rq=null;render()})};
+
+/* ---------- habits ---------- */
+const people=()=>under('people').map(p=>({id:p.slice(7),...MG[p]})).filter(p=>p.name).sort((a,b)=>(a.joined||0)-(b.joined||0)||(a.id<b.id?-1:1));
+const hue=id=>{const i=people().findIndex(p=>p.id===id);return i>=0&&i<4?`var(--p${i})`:'var(--dim)'};
+const nameOf=id=>MG['people/'+id]?.name||'Someone';
+const habits=(id,all)=>under(`people/${id}/habits`).map(p=>({id:p.split('/')[3],pid:id,...MG[p]})).filter(h=>h.name&&h.from&&(all||!h.ended)).sort((a,b)=>(a.made||0)-(b.made||0));
+const val=(h,n)=>{const d=iso(n);return +MG[`people/${h.pid}/logs/${d.slice(0,7)}`]?.h?.[h.id]?.[d.slice(8)]||0};
+const goal=h=>h.kind==='amount'?+h.goal||1:1, done=(h,n)=>val(h,n)>=goal(h);
+const flex=h=>h.freq==='week'||h.freq==='month';
+const live=(h,n)=>n>=num(h.from)&&(!h.ended||n<=num(h.ended));
+const due=(h,n)=>live(h,n)&&(h.freq==='days'?(h.days||[]).includes(wd(n)):h.freq==='every'?(n-num(h.from))%(+h.n||1)===0:true);
+const times=k=>k===1?'Once':k===2?'Twice':k+' times';
+const freqText=h=>({daily:'Every day',days:(h.days||[]).map(d=>DN[d]).join(', '),every:`Every ${h.n} days`,week:times(+h.n)+' a week',month:times(+h.n)+' a month'})[h.freq]+(h.kind==='amount'?`, ${(+h.goal).toLocaleString('en-GB')} ${h.unit||''}`:'');
+let memo={};
+/* how one flexible week or month went: target scaled for part periods, pace only for the current one */
+function period(h,n){const g=h.freq,a=start(n,g),k=h.pid+h.id+a;if(memo[k])return memo[k];
+  const e=step(a,g,1),t=today(),f=Math.max(a,num(h.from)),l=Math.min(e-1,h.ended?num(h.ended):e-1);let c=0;
+  for(let i=f;i<=Math.min(l,t);i++)if(done(h,i))c++;
+  const want=Math.max(1,Math.round(h.n*(l-f+1)/(e-a)));
+  let score=Math.min(1,c/want);
+  if(t<=l){const pace=Math.floor(want*(t-f+1)/(l-f+1));score=c>=pace?(c?1:pace?0:null):c/pace}
+  return memo[k]={c,want,score,met:c>=want,open:t<=l}}
+function score(h,n){const t=today();if(n>t||!live(h,n))return null;if(flex(h))return period(h,n).score;if(!due(h,n))return null;return done(h,n)?1:n===t?null:0}
+function avg(hs,a,b){let s=0,c=0;for(const h of hs)for(let n=Math.max(a,num(h.from));n<=Math.min(b,today());n++){const v=score(h,n);if(v!==null){s+=v;c++}}return c?s/c:null}
+function total(h,a,b){let s=0;for(let n=Math.max(a,num(h.from));n<=Math.min(b,today());n++)s+=h.kind==='amount'?val(h,n):done(h,n)?1:0;return s}
+function streak(h){let cur=0,best=0;const f=num(h.from),t=h.ended?num(h.ended):today();
+  if(flex(h)){for(let a=start(f,h.freq);a<=t;a=step(a,h.freq,1)){const p=period(h,Math.max(a,f));if(p.met)best=Math.max(best,++cur);else if(!p.open)cur=0}}
+  else for(let n=f;n<=t;n++)if(due(h,n)){if(done(h,n))best=Math.max(best,++cur);else if(n!==today())cur=0}
+  return{cur,best,u:h.freq==='week'?'week':h.freq==='month'?'month':h.freq==='daily'?'day':'time'}}
+const pl=(n,u)=>`${n} ${u}${n===1?'':'s'}`;
+const pc=v=>v===null?'–':Math.round(v*100)+'%';
+const diff=(a,b)=>{if(a===null||b===null)return '–';const d=Math.round(a*100)-Math.round(b*100);return d?(d>0?'▲ ':'▼ ')+Math.abs(d)+' pts':'Same'};
+const LAST={day:'yesterday',week:'last week',month:'last month',year:'last year'},NOW={day:'Today',week:'This week',month:'This month',year:'This year'};
+
+/* ---------- weight, stored in kg ---------- */
+const LB=2.2046226218;
+const unit=()=>MG['people/'+uid]?.unit||'kg';
+const wfmt=(k,u=unit())=>{if(u==='kg')return k.toFixed(1)+' kg';const lb=Math.round(k*LB*10)/10;return u==='lb'?lb.toFixed(1)+' lb':`${Math.floor(lb/14)} st ${+(lb%14).toFixed(1)} lb`};
+const wdiff=k=>{const v=unit()==='kg'?k:k*LB,u=unit()==='kg'?'kg':'lb',r=Math.round(v*10)/10;return r?(r>0?'+':'−')+Math.abs(r).toFixed(1)+' '+u:'No change'};
+const weights=id=>under(`people/${id}/weight`).flatMap(p=>Object.entries(MG[p].d||{}).filter(([,v])=>v>0).map(([k,v])=>({n:num(p.split('/')[3]+'-'+k),v}))).sort((a,b)=>a.n-b.n);
+const wavg=(ws,a,b)=>{const x=ws.filter(w=>w.n>=a&&w.n<=b);return x.length?x.reduce((s,w)=>s+w.v,0)/x.length:null};
+function slope(ws){const x=ws.filter(w=>w.n>today()-28);if(x.length<3||x.at(-1).n-x[0].n<7)return null;const mx=x.reduce((s,w)=>s+w.n,0)/x.length,my=x.reduce((s,w)=>s+w.v,0)/x.length;let a=0,b=0;for(const w of x){a+=(w.n-mx)*(w.v-my);b+=(w.n-mx)*(w.n-mx)}return a/b*7}
+
+/* ---------- drawing ---------- */
+const TICK='<svg class="tick" viewBox="0 0 50 46" preserveAspectRatio="none" aria-hidden="true"><path d="M9 25 C13 28 17 34 20 39 C26 25 35 12 45 5"/></svg>';
+const draws=[];const chart=(id,label,fn)=>{draws.push([id,fn]);return `<p class="read" id="${id}-r"></p><svg class="chart" id="${id}" role="img" aria-label="${esc(label)}"></svg>`};
+function redraw(list=draws){for(const [id,fn] of list){const e=document.getElementById(id);if(e&&e.clientWidth)fn(e,e.clientWidth,210,document.getElementById(id+'-r'))}}
+function hover(e,r,rest,at){r.textContent=rest;e.onpointermove=e.onpointerdown=v=>{r.textContent=at(v.clientX-e.getBoundingClientRect().left)};e.onpointerleave=v=>{if(v.pointerType==='mouse')r.textContent=rest}}
+const nice=(m,opts=[1,2,5])=>{for(let p=1;;p*=10)for(const o of opts)if(o*p*4>=m)return o*p};
+function bars(data,f,max){return(e,w,h,r)=>{
+  const top=max||nice(Math.max(1,...data.map(d=>d.v||0)))*4,L=max?40:46,H=h-26,bw=(w-L)/data.length,y=v=>H-(H-10)*v/top;let s='';
+  for(const t of max?[0,.5,1]:[0,top/2,top])s+=`<path d="M${L} ${y(t)}H${w}" stroke="var(--line)"/><text x="${L-7}" y="${y(t)+4}" text-anchor="end">${max?t*100+'%':t>=1000?+(t/1000).toFixed(1)+'k':t}</text>`;
+  const every=Math.ceil(38/bw);
+  data.forEach((d,i)=>{const x=L+i*bw,b=Math.min(28,bw-3),q=y(d.v||0),rr=Math.min(4,H-q);
+    if(d.v)s+=`<path fill="var(--pen)" ${i<data.length-1?'opacity=".62"':''} d="M${x+(bw-b)/2} ${H}V${q+rr}q0 ${-rr} ${rr} ${-rr}h${b-2*rr}q${rr} 0 ${rr} ${rr}V${H}z"/>`;
+    if((data.length-1-i)%every===0)s+=`<text x="${i===data.length-1?w:x+bw/2}" y="${h-6}" text-anchor="${i===data.length-1?'end':'middle'}">${esc(d.l)}</text>`});
+  e.innerHTML=s;const say=d=>`${d.t}: ${d.v===null?'nothing due':f(d.v)}`;
+  hover(e,r,say(data.at(-1)),x=>say(data[Math.max(0,Math.min(data.length-1,Math.floor((x-L)/bw)))]))}}
+function lines(series,labels,titles){return(e,w,h,r)=>{
+  const L=40,H=h-26,n=labels.length,x=i=>L+8+(w-L-16)*i/(n-1),y=v=>H-(H-10)*v;let s='';
+  for(const t of[0,.5,1])s+=`<path d="M${L} ${y(t)}H${w}" stroke="var(--line)"/><text x="${L-7}" y="${y(t)+4}" text-anchor="end">${t*100}%</text>`;
+  for(let i=n-1;i>=0;i-=3)s+=`<text x="${x(i)}" y="${h-6}" text-anchor="${i===n-1?'end':'middle'}">${esc(labels[i])}</text>`;
+  for(const l of series){let d='',on=false;l.v.forEach((v,i)=>{if(v===null){on=false;return}d+=(on?'L':'M')+x(i)+' '+y(v);on=true;s+=`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${l.c}" stroke="var(--bg)" stroke-width="2"/>`});s+=`<path d="${d}" fill="none" stroke="${l.c}" stroke-width="2"/>`}
+  e.innerHTML=s;const say=i=>titles[i]+': '+series.map(l=>`${l.name} ${pc(l.v[i])}`).join(', ');
+  hover(e,r,say(n-1),p=>say(Math.max(0,Math.min(n-1,Math.round((p-L-8)/(w-L-16)*(n-1))))))}}
+function weightChart(ws,target){return(e,w,h,r)=>{
+  const kg=unit()==='kg',k=kg?1:LB,a=S.range?Math.max(today()-S.range,ws[0].n):ws[0].n,b=today(),vis=ws.filter(p=>p.n>=a),sm=ws.map(p=>({n:p.n,v:wavg(ws,p.n-6,p.n)*k})).filter(p=>p.n>=a);
+  if(!vis.length){e.innerHTML='';r.textContent='No entries in this range.';e.onpointermove=e.onpointerdown=null;return}
+  const all=vis.map(p=>p.v*k);if(target)all.push(target*k);
+  let lo=Math.min(...all),hi=Math.max(...all);const st=nice(Math.max(hi-lo,2),kg?[1,2,5]:[1,2,7,14]);lo=Math.floor(lo/st)*st;hi=Math.max(lo+st,Math.ceil(hi/st)*st);
+  const L=unit()==='st'?62:40,H=h-26,x=n=>L+8+(w-L-16)*(b===a?1:(n-a)/(b-a)),y=v=>H-(H-12)*(v-lo)/(hi-lo);let s='';
+  for(let t=lo;t<=hi+.01;t+=st)s+=`<path d="M${L} ${y(t)}H${w}" stroke="var(--line)"/><text x="${L-7}" y="${y(t)+4}" text-anchor="end">${unit()==='st'?`${Math.floor(t/14)} st ${t%14}`:t}</text>`;
+  const o=b-a>300?{month:'short',year:'2-digit'}:{day:'numeric',month:'short'};
+  if(b>a)s+=`<text x="${x(a)}" y="${h-6}">${fmt(a,o)}</text>`;s+=`<text x="${x(b)}" y="${h-6}" text-anchor="end">${fmt(b,o)}</text>`;
+  if(target)s+=`<path d="M${L} ${y(target*k)}H${w}" stroke="var(--ink)" stroke-dasharray="5 4"/><text x="${w}" y="${y(target*k)-5}" text-anchor="end">Goal</text>`;
+  for(const p of vis)s+=`<circle cx="${x(p.n)}" cy="${y(p.v*k)}" r="${vis.length>120?2:4}" fill="var(--pen)" opacity=".45"/>`;
+  s+=`<path d="M${sm.map(p=>x(p.n)+' '+y(p.v)).join('L')}" fill="none" stroke="var(--pen)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  e.innerHTML=s;const say=p=>`${fmt(p.n,{day:'numeric',month:'short',year:'numeric'})}: ${wfmt(p.v)}`;
+  hover(e,r,say(vis.at(-1)),q=>say(vis.reduce((m,p)=>Math.abs(x(p.n)-q)<Math.abs(x(m.n)-q)?p:m)))}}
+const COUNT={day:14,week:12,month:12,year:5};
+const bucketLabel=(a,g)=>g==='year'?iso(a).slice(0,4):g==='month'?fmt(a,{month:'short'}):fmt(a,{day:'numeric',month:'numeric'});
+const bucketTitle=(a,g)=>g==='year'?iso(a).slice(0,4):g==='month'?fmt(a,{month:'long',year:'numeric'}):(g==='week'?'Week of ':'')+fmt(a,{weekday:g==='day'?'short':undefined,day:'numeric',month:'short'});
+const buckets=(g,fn,from)=>{const s=start(today(),g),o=[];for(let i=COUNT[g]-1;i>=0;i--){const a=step(s,g,-i);if(g==='year'&&step(a,g,1)<=from)continue;o.push({l:bucketLabel(a,g),t:bucketTitle(a,g),v:fn(a,step(a,g,1)-1)})}return o};
+const seg=(act,opts,cur)=>`<div class="seg" role="group">${opts.map(([v,l])=>`<button data-a="${act}" data-v="${v}" aria-pressed="${v==cur}">${l}</button>`).join('')}</div>`;
+
+/* ---------- screens ---------- */
+const mine=()=>S.who===uid;
+function whoBar(){return `<div class="who">${people().map(p=>`<button data-a="who" data-v="${esc(p.id)}" aria-pressed="${p.id===S.who}">${p.id===uid?'You':esc(p.name)}</button>`).join('')}<button class="set" data-a="settings">Settings</button></div>`}
+function dayProg(hs,n){const d=hs.filter(h=>!flex(h)&&due(h,n));return{d:d.length,k:d.filter(h=>done(h,n)).length}}
+function todayView(){
+  const t=today(),n=S.day??t,hs=habits(S.who,true).filter(h=>live(h,n)),pr=dayProg(hs,n),mon=start(n,'week');
+  head.className='';head.innerHTML=`<div class="wrap">${whoBar()}<div class="date"><span class="num">${+iso(n).slice(8)}</span><div><h1>${n===t?'Today':n===t-1?'Yesterday':fmt(n,{weekday:'long'})}</h1><p>${n>=t-1?fmt(n,{weekday:'long'})+', ':''}${fmt(n,{month:'long',year:'numeric'})}</p><p>${pr.d?`${pr.k} of ${pr.d} done`:'Nothing due'}</p></div></div>
+  <div class="strip"><button data-a="day" data-v="${mon-7}" aria-label="Previous week">‹</button>${DN.map((l,i)=>{const d=mon+i,q=dayProg(habits(S.who,true),d);return `<button data-a="day" data-v="${d}" aria-pressed="${d===n}" ${d>t?'disabled':''} aria-label="${fmt(d,{weekday:'long',day:'numeric',month:'long'})}, ${q.k} of ${q.d} done">${l}<b>${+iso(d).slice(8)}</b><i><s style="width:${q.d&&d<=t?q.k/q.d*100:0}%"></s></i></button>`}).join('')}<button data-a="day" data-v="${Math.min(t,mon+7)}" aria-label="Next week" ${mon+7>t?'disabled':''}>›</button></div></div>`;
+  const row=h=>{const v=val(h,n),on=done(h,n),p=flex(h)?period(h,n):null,st=streak(h);
+    const sub=p?`${p.c} of ${p.want} this ${h.freq}`:freqText(h);
+    return `<div class="hab"><button class="nm" data-a="detail" data-v="${esc(h.id)}"><b>${esc(h.name)}</b><span class="dim">${esc(sub)}${st.cur>1?` · ${pl(st.cur,st.u)} in a row`:''}</span></button><button class="box ${h.kind==='amount'?'amt ':''}${on?'on ':''}${S.just===h.id?'new':''}" data-a="tick" data-v="${esc(h.id)}" ${mine()&&canSave?'':'disabled'} aria-pressed="${on}" aria-label="${esc(h.name)}: ${h.kind==='amount'?v+' of '+goal(h)+' '+esc(h.unit||''):on?'done':'not done'}">${h.kind==='amount'?(v?v>=10000?+(v/1000).toFixed(1)+'k':+v.toFixed(1):'+'):on?TICK:''}</button></div>`};
+  const A=hs.filter(h=>!flex(h)&&due(h,n)),B=hs.filter(h=>h.freq==='week'),C=hs.filter(h=>h.freq==='month');
+  let o='';if(A.length)o+=`<h2>Due ${n===t?'today':'that day'}</h2>`+A.map(row).join('');if(B.length)o+=`<h2>Any day this week</h2>`+B.map(row).join('');if(C.length)o+=`<h2>Any day this month</h2>`+C.map(row).join('');
+  if(!o)o=`<div class="empty"><h2 style="margin-top:0">${habits(S.who).length?'Nothing due on this day':mine()?'Start with one habit':'No habits here yet'}</h2>${mine()&&!habits(S.who).length?`<p class="dim">Pick one to set up, or add your own.</p><div class="row">${PRE.map((p,i)=>`<button class="alt" data-a="preset" data-v="${i}">${p.name}</button>`).join('')}</div>`:''}</div>`;
+  if(mine()&&canSave)o+=`<div class="row"><button class="go" data-a="add">Add a habit</button></div>`;
+  if(!mine())o+=`<p class="dim" style="margin-top:18px">You can look at ${esc(nameOf(S.who))}'s habits. Only they can change them.</p>`;
+  main.innerHTML=o}
+const PRE=[{name:'Walk',kind:'amount',goal:30,unit:'minutes',freq:'daily'},{name:'Read',freq:'daily'},{name:'Strength training',freq:'week',n:3},{name:'Call family',freq:'week',n:1}];
+const small=t=>{head.className='small';head.innerHTML=`<div class="wrap">${whoBar()}<h1 class="big">${t}</h1></div>`};
+const nowPrev=(g,f)=>{const a=start(today(),g),b=step(a,g,-1);return[f(a,step(a,g,1)-1),f(b,a-1)]};
+function statsView(){
+  const hs=habits(S.who,true),act=habits(S.who),g=S.grain,me=mine()?'You':esc(nameOf(S.who));
+  if(!hs.length){small('Statistics');main.innerHTML=`<div class="empty"><p>Statistics appear once there are habits to follow.</p></div>`;return}
+  const [m0]=nowPrev('month',(a,b)=>avg(hs,a,b)),t=today(),r1=avg(hs,t-27,t),r0=avg(hs,t-55,t-28);
+  small(m0===null?'No results yet this month':`${me} kept ${pc(m0)} this month`);
+  const from=Math.min(...hs.map(h=>num(h.from))),data=buckets(g,(a,b)=>avg(hs,a,b),from);
+  let o=seg('grain',GR.map(x=>[x,x[0].toUpperCase()+x.slice(1)]),g)+chart('ch','Share of habits kept: '+data.map(d=>d.t+' '+pc(d.v)).join(', '),bars(data,pc,1));
+  o+=`<h2>Averages</h2><table><thead><tr><th>Share kept</th><th>Now</th><th>Before</th><th>Change</th></tr></thead><tbody>${GR.map(x=>{const [a,b]=nowPrev(x,(p,q)=>avg(hs,p,q));return `<tr><td>${NOW[x]}</td><td class="k">${pc(a)}</td><td>${pc(b)}</td><td>${diff(a,b)}</td></tr>`}).join('')}<tr><td>Trend, last 28 days</td><td class="k">${pc(r1)}</td><td>${pc(r0)}</td><td>${diff(r1,r0)}</td></tr></tbody></table><p class="dim">Each figure is the average over every habit and every day it was due. Weekly and monthly habits count by how much of their target was met. “Before” is the period just before. Habits still open today are left out until the day ends.</p>`;
+  o+=`<h2>By habit, ${NOW[g].toLowerCase()}</h2>${act.map(h=>{const [a,b]=nowPrev(g,(p,q)=>avg([h],p,q)),s=streak(h);return `<div class="hab"><button class="nm" data-a="detail" data-v="${esc(h.id)}"><b>${esc(h.name)}</b><span class="dim">Streak ${pl(s.cur,s.u)}, best ${s.best} · ${LAST[g]} ${pc(b)}</span></button><span class="num" style="font-size:27px">${pc(a)}</span></div>`}).join('')}`;
+  const old=hs.filter(h=>h.ended);if(old.length)o+=`<h2>Archived</h2>${old.map(h=>`<div class="hab"><button class="nm" data-a="detail" data-v="${esc(h.id)}"><b>${esc(h.name)}</b><span class="dim">Ended ${fmt(num(h.ended),{day:'numeric',month:'short',year:'numeric'})}</span></button></div>`).join('')}`;
+  main.innerHTML=o;redraw()}
+function weightView(){
+  const ws=weights(S.who),last=ws.at(-1),add=mine()&&canSave?`<button class="go" data-a="weigh">Log weight</button>`:'',target=+MG['people/'+S.who]?.goalKg||0;
+  small(last?wfmt(last.v):'Weight');
+  if(!last){main.innerHTML=`<div class="empty"><p>${mine()?'Log your weight and the graph starts here.':'No weight logged yet.'}</p><div class="row">${add}</div></div>`;return}
+  const sl=slope(ws);
+  let o=`<div class="row">${add}</div>${seg('range',[[30,'1 month'],[90,'3 months'],[365,'1 year'],[0,'All']],S.range)}${chart('ch','Weight over time, latest '+wfmt(last.v),weightChart(ws,target))}<p class="dim">Dots are entries. The line is the 7-day average.</p>`;
+  o+=`<h2>Averages</h2><table><thead><tr><th>Mean weight</th><th>Now</th><th>Before</th><th>Change</th></tr></thead><tbody>${GR.map(x=>{const [a,b]=nowPrev(x,(p,q)=>wavg(ws,p,q));return `<tr><td>${NOW[x]}</td><td class="k">${a?wfmt(a):'–'}</td><td>${b?wfmt(b):'–'}</td><td>${a&&b?wdiff(a-b):'–'}</td></tr>`}).join('')}</tbody></table>`;
+  o+=`<p>${sl===null?'A trend shows after three entries spread over at least a week.':`Trend over the last 28 days: <b>${wdiff(sl)}${Math.abs(sl)>=.05?' a week':''}</b>.`}${target?` Goal ${wfmt(target)}, ${wdiff(target-last.v).replace(/^[+−]/,'')==='No change'?'reached':wdiff(target-last.v).replace(/^[+−]/,'')+' away'}.`:''}</p>`;
+  o+=`<h2>Recent entries</h2><table><tbody>${ws.slice(-10).reverse().map(w=>`<tr><td>${fmt(w.n,{weekday:'short',day:'numeric',month:'short'})}</td><td class="k">${wfmt(w.v)}</td>${mine()?`<td><button data-a="weigh" data-v="${w.n}" aria-label="Edit ${fmt(w.n,{day:'numeric',month:'long'})}">Edit</button></td>`:''}</tr>`).join('')}</tbody></table>`;
+  main.innerHTML=o;redraw()}
+function togetherView(){
+  const ps=people(),t=today(),wk=start(t,'week');small('Side by side');let o='';
+  const own=Object.fromEntries(ps.map(p=>[p.id,habits(p.id,true)])),W=[...Array(12)].map((_,i)=>wk-7*(11-i)),sh=ps.slice(0,4);
+  if(ps.length<2)o+=`<div class="empty" style="padding-bottom:0"><h2 style="margin-top:0">Only you so far</h2><p>Send this page's address to someone whose email is on the list. They sign in, type their name, and appear here.</p></div>`;
+  else o+=`<h2>Share of habits kept each week</h2><div class="key">${sh.map(p=>`<span><span class="dot" style="background:${hue(p.id)}"></span>${esc(p.name)}</span>`).join('')}</div>${chart('ch','Weekly share of habits kept by person',lines(sh.map(p=>({name:p.name,c:hue(p.id),v:W.map(a=>avg(own[p.id],a,a+6))})),W.map(a=>bucketLabel(a,'week')),W.map(a=>bucketTitle(a,'week'))))}`;
+  for(const p of ps){const hs=habits(p.id),pr=dayProg(hs,t),best=hs.map(h=>({h,s:streak(h)})).sort((a,b)=>b.s.cur-a.s.cur)[0];
+    o+=`<h2><span class="dot" style="background:${hue(p.id)}"></span>${esc(p.name)}${p.id===uid?' (you)':''}</h2><table><tbody><tr><td>Today</td><td class="k">${pr.d?`${pr.k} of ${pr.d}`:'–'}</td></tr>${['week','month','year'].map(g=>{const [a]=nowPrev(g,(x,y)=>avg(own[p.id],x,y));return `<tr><td>${NOW[g]}</td><td class="k">${pc(a)}</td></tr>`}).join('')}${best?.s.cur?`<tr><td>Longest current streak</td><td>${esc(best.h.name)}, ${pl(best.s.cur,best.s.u)}</td></tr>`:''}</tbody></table>`;
+    if(hs.length)o+=`<div class="wk"><span class="d" style="text-align:left">This week</span>${DN.map(d=>`<span class="d">${d[0]}</span>`).join('')}${hs.map(h=>`<span>${esc(h.name)}</span>${DN.map((d,i)=>{const n=wk+i,k=done(h,n);return `<span class="c ${!k&&!due(h,n)?'off':''}" role="img" aria-label="${d} ${k?'done':'not done'}">${k?TICK:''}</span>`}).join('')}`).join('')}</div>`;
+    if(p.id!==uid)o+=`<div class="row"><button class="alt" data-a="peek" data-v="${esc(p.id)}">Open ${esc(p.name)}'s calendar</button></div>`}
+  main.innerHTML=o;redraw()}
+const TABS=[['today','Today','<path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8.500 14.500l2.500 2.500 4.500-5"/>'],['stats','Statistics','<path d="M5 20v-7M12 20V5M19 20v-10"/>'],['weight','Weight','<path d="M3 7l5 5 4-3 9 8M21 12v5h-5"/>'],['together','Together','<circle cx="8" cy="8" r="3.500"/><circle cx="17" cy="9" r="2.800"/><path d="M2 20c0-4 2.500-6 6-6s6 2 6 6M16 14.500c3.500-.5 6 1.500 6 5"/>']];
+let last='';
+function render(){
+  if(!loaded)return;memo={};draws.length=0;
+  const joined=uid&&MG['people/'+uid]?.name,ps=people();
+  $('#nav').hidden=!joined&&!ps.length;
+  if(!joined&&(uid||!ps.length)){$('#nav').hidden=true;if(last!=='join'){last='join';joinView()}return}
+  if(!ps.some(p=>p.id===S.who))S.who=joined?uid:ps[0].id;
+  const f=document.activeElement?.closest?.('[data-a]'),k=f&&!dlg.contains(f)&&`[data-a="${f.dataset.a}"][data-v="${CSS.escape(f.dataset.v||'')}"]`,sx=$('.who')?.scrollLeft||0;
+  $('#nav div').innerHTML=TABS.map(([id,l,p])=>`<button data-a="tab" data-v="${id}" aria-pressed="${S.tab===id}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${l}</button>`).join('');
+  ({today:todayView,stats:statsView,weight:weightView,together:togetherView})[S.tab]();
+  if(stale)main.insertAdjacentHTML('afterbegin','<p class="err">Can\'t reach the saved data right now. This may be out of date.</p>');
+  $('.who').scrollLeft=sx;if(k)document.querySelector(k)?.focus({preventScroll:true});
+  last=S.tab;S.just=null}
+function joinView(){
+  head.className='small';head.innerHTML='<div class="wrap"><h1 class="big">Habit calendar</h1></div>';
+  main.innerHTML=uid?`<form id="join" style="max-width:420px"><h2>Join the calendar</h2><p>Everyone invited here sees your habits and weight. Only you can change them.</p><label for="jn">Your name</label><input id="jn" required maxlength="30" autocomplete="given-name"><label for="ju">Weigh in</label><select id="ju">${UN()}</select><div class="row"><button class="go">Start</button></div></form>`:`<div class="empty"><h2 style="margin-top:0">Sign in to use this</h2><p>Close the page and open it again.</p></div>`}
+const UN=c=>[['kg','Kilograms'],['st','Stones and pounds'],['lb','Pounds']].map(([v,l])=>`<option value="${v}" ${v===c?'selected':''}>${l}</option>`).join('');
+
+/* ---------- sheets ---------- */
+const open=(s,html)=>{S.sheet=s;dlg.innerHTML=html;if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
+const shut=()=>dlg.close();dlg.addEventListener('close',()=>{S.sheet=null;dlg.innerHTML=''});dlg.addEventListener('click',e=>{const r=dlg.getBoundingClientRect();if(e.target===dlg&&e.detail&&(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right||e.clientY>r.bottom))shut()});
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const mhab=id=>habits(uid,true).find(h=>h.id===id);
+function habitSheet(h,id){
+  h={name:'',freq:'daily',kind:'check',n:3,days:[0,1,2,3,4],goal:'',unit:'',from:iso(today()),...h};
+  open({t:'habit',id},`<form id="hf"><h2>${id?'Edit habit':'New habit'}</h2><label for="hn">What will you do?</label><input id="hn" required maxlength="60" value="${esc(h.name)}">
+  <label for="hq">How often?</label><select id="hq">${[['daily','Every day'],['days','On chosen days'],['week','A number of times a week'],['month','A number of times a month'],['every','Every few days']].map(([v,l])=>`<option value="${v}" ${v===h.freq?'selected':''}>${l}</option>`).join('')}</select>
+  <fieldset id="hdays"><legend>Which days?</legend><div class="days">${DN.map((d,i)=>`<label><input type="checkbox" id="hd${i}" ${h.days?.includes(i)?'checked':''} aria-label="${d}"><span>${d}</span></label>`).join('')}</div></fieldset>
+  <div id="hnum"><label for="hc" id="hcl"></label><input id="hc" type="number" inputmode="numeric" min="1" max="365" step="1" value="${+h.n||3}"></div>
+  <label for="hk">How is it recorded?</label><select id="hk"><option value="check">Tick when done</option><option value="amount" ${h.kind==='amount'?'selected':''}>An amount, such as minutes or steps</option></select>
+  <div class="two" id="ham"><div><label for="hg">Goal each time</label><input id="hg" type="number" inputmode="decimal" min="0.1" step="any" value="${esc(h.goal)}"></div><div><label for="hu">Unit</label><input id="hu" maxlength="16" placeholder="minutes" value="${esc(h.unit)}"></div></div>
+  <label for="hs">Counts from</label><input id="hs" type="date" required max="${iso(today())}" value="${esc(h.from)}">
+  <p class="err" id="herr" role="alert"></p><div class="row"><button class="go">Save habit</button><button type="button" class="alt" data-a="shut">Cancel</button></div></form>`);sync()}
+function sync(){const q=$('#hq')?.value;if(!q)return;$('#hdays').hidden=q!=='days';$('#hnum').hidden=!['week','month','every'].includes(q);$('#hcl').textContent=q==='every'?'Days from one to the next':`Times a ${q}`;$('#ham').hidden=$('#hk').value!=='amount'}
+function amountSheet(h,n){const v=val(h,n);open({t:'amount',id:h.id,n},`<form id="af"><h2>${esc(h.name)}</h2><p class="dim">${fmt(n,{weekday:'long',day:'numeric',month:'long'})}. Goal ${(+h.goal).toLocaleString('en-GB')} ${esc(h.unit||'')}.</p><label for="av">Amount${h.unit?' in '+esc(h.unit):''}</label><input id="av" type="number" inputmode="decimal" min="0" step="any" value="${v||''}"><div class="row"><button class="go">Save</button><button type="button" class="alt" data-a="full">Goal met</button><button type="button" class="alt" data-a="shut">Cancel</button></div></form>`);$('#av').select()}
+function weighSheet(n){const u=unit(),w=n&&weights(uid).find(x=>x.n===n),k=w?.v,lb=k?Math.round(k*LB*10)/10:0;
+  open({t:'weigh',n},`<form id="wf"><h2>${w?'Edit weight':'Log weight'}</h2><label for="wd">Date</label><input id="wd" type="date" required max="${iso(today())}" value="${iso(n||today())}">
+  ${u==='st'?`<div class="two"><div><label for="w1">Stones</label><input id="w1" type="number" inputmode="numeric" min="0" step="1" required value="${k?Math.floor(lb/14):''}"></div><div><label for="w2">Pounds</label><input id="w2" type="number" inputmode="decimal" min="0" max="13.9" step="0.1" value="${k?+(lb%14).toFixed(1):''}"></div></div>`:`<label for="w1">Weight in ${u}</label><input id="w1" type="number" inputmode="decimal" min="0" step="0.1" required value="${k?(u==='kg'?+k.toFixed(1):lb):''}">`}
+  <p class="err" id="werr" role="alert"></p><div class="row"><button class="go">Save weight</button>${w?`<button type="button" class="alt" data-a="unweigh" data-v="${n}">Delete entry</button>`:''}<button type="button" class="alt" data-a="shut">Cancel</button></div></form>`)}
+function settingsSheet(){const p=MG['people/'+uid]||{};if(!p.name)return;const u=unit(),g=p.goalKg?(u==='kg'?p.goalKg:p.goalKg*LB):0;
+  open({t:'settings'},`<form id="sf"><h2>Settings</h2><label for="sn">Your name</label><input id="sn" required maxlength="30" value="${esc(p.name)}"><label for="su">Weigh in</label><select id="su">${UN(u)}</select><label for="sg">Goal weight in ${u==='kg'?'kilograms':'pounds in total'} (optional)</label><input id="sg" data-u="${u}" type="number" inputmode="decimal" min="0" step="0.1" value="${g?+g.toFixed(1):''}"><p class="dim">Everyone invited here sees your habits and weight. Only you can change them.</p><p class="err" id="serr" role="alert"></p><div class="row"><button class="go">Save settings</button><button type="button" class="alt" data-a="leave">Sign out</button><button type="button" class="alt" data-a="shut">Cancel</button></div></form>`)}
+function detailSheet(id,g=S.grain){
+  const h=habits(S.who,true).find(x=>x.id===id);if(!h)return;memo={};const s=streak(h),amt=h.kind==='amount',u=amt?h.unit||'':'',nf=v=>(+v.toFixed(1)).toLocaleString('en-GB'),from=num(h.from),t=h.ended?num(h.ended):today(),all=total(h,from,t),days=t-from+1,LEN={day:1,week:7,month:30.44,year:365.25};
+  const say=v=>amt?`${nf(v)} ${u}`:v===1?'done once':`done ${v} times`,data=buckets(g,(a,b)=>total(h,a,b),from);
+  open({t:'detail',id,g},`<h2>${esc(h.name)}</h2><p class="dim">${esc(freqText(h))}. Since ${fmt(from,{day:'numeric',month:'short',year:'numeric'})}.</p>
+  <table><tbody><tr><td>Current streak</td><td class="k">${pl(s.cur,s.u)}</td></tr><tr><td>Best streak</td><td class="k">${pl(s.best,s.u)}</td></tr><tr><td>Kept overall</td><td class="k">${pc(avg([h],from,t))}</td></tr></tbody></table>
+  ${seg('dgrain',GR.map(x=>[x,x[0].toUpperCase()+x.slice(1)]),g)}<p class="read" id="dc-r"></p><svg class="chart" id="dc" role="img" aria-label="${esc(data.map(d=>d.t+' '+say(d.v)).join(', '))}"></svg>
+  <table><thead><tr><th>${amt?esc(u||'Amount'):'Times done'}</th><th>Now</th><th>Before</th><th>Average</th></tr></thead><tbody>${GR.map(x=>{const [a,b]=nowPrev(x,(p,q)=>total(h,p,q)),had=from<start(today(),x);return `<tr><td>${NOW[x]}</td><td class="k">${nf(a)}</td><td>${had?nf(b):'–'}</td><td>${days>=LEN[x]?nf(all/days*LEN[x]):'–'}</td></tr>`}).join('')}</tbody></table><p class="dim">The average is per day, week, month or year since the start, shown once a full one has passed.</p>
+  <div class="row">${mine()&&canSave?`<button class="alt" data-a="edit" data-v="${esc(id)}">Edit</button><button class="alt" data-a="${h.ended?'revive':'archive'}" data-v="${esc(id)}">${h.ended?'Bring back':'Archive'}</button><button class="alt" data-a="del" data-v="${esc(id)}">Delete</button>`:''}<button class="go" data-a="shut">Close</button></div>`);
+  redraw([['dc',bars(data,say)]])}
+
+/* ---------- actions ---------- */
+const hp=id=>`people/${uid}/habits/${id}`;
+const setVal=(h,n,v)=>{const d=iso(n);S.just=v>=goal(h)?h.id:null;save(`people/${uid}/logs/${d.slice(0,7)}`,{h:{[h.id]:{[d.slice(8)]:v}}})};
+const ACT={
+  tab(v){S.tab=v;S.day=null;render();scrollTo(0,0)}, who(v){S.who=v;render()}, peek(v){S.who=v;S.tab='today';S.day=null;render();scrollTo(0,0)},
+  day(v){S.day=+v===today()?null:+v;render()}, grain(v){S.grain=v;render()}, range(v){S.range=+v;render()}, shut, leave:()=>window.leave(), settings:settingsSheet,
+  tick(id){const h=mhab(id),n=S.day??today();if(!h||!mine())return;h.kind==='amount'?amountSheet(h,n):setVal(h,n,done(h,n)?0:1)},
+  full(){const s=S.sheet,h=mhab(s.id);shut();setVal(h,s.n,goal(h))},
+  add(){habitSheet({})}, preset(i){habitSheet(PRE[i])}, edit(id){habitSheet(mhab(id),id)}, detail(id){detailSheet(id)}, dgrain(g){detailSheet(S.sheet.id,g)},
+  archive(id){shut();save(hp(id),{ended:iso(today())})}, revive(id){shut();save(hp(id),{ended:null})},
+  del(id,b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete for good? Tap again';return}shut();db.doc(hp(id)).delete().catch(fail)},
+  weigh(v){weighSheet(+v||null)}, unweigh(v){shut();putW(+v,null)}};
+const putW=(n,v)=>{const d=iso(n);save(`people/${uid}/weight/${d.slice(0,4)}`,{d:{[d.slice(5)]:v}})};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a](b.dataset.v,b)});
+document.addEventListener('change',e=>{if(e.target.id==='hq'||e.target.id==='hk')sync()});
+document.addEventListener('submit',e=>{e.preventDefault();const V=i=>$('#'+i).value.trim(),f=e.target.id;
+  if(f==='join'){if(V('jn')){S.who=uid;save('people/'+uid,{name:V('jn'),unit:V('ju'),joined:Date.now()})}}
+  if(f==='hf'){const q=V('hq'),amt=V('hk')==='amount',days=DN.map((_,i)=>i).filter(i=>$('#hd'+i).checked),n=Math.round(+V('hc')),err=!V('hn')?'Give the habit a name.':q==='days'&&!days.length?'Choose at least one day.':['week','month','every'].includes(q)&&!(n>=1)?'Enter a number of 1 or more.':q==='week'&&n>7?'A week has 7 days, so choose 7 or fewer.':q==='month'&&n>28?'Choose 28 or fewer times a month.':amt&&!(+V('hg')>0)?'Enter a goal above zero.':num(V('hs'))>today()?'The start date can\'t be in the future.':'';
+    if(err){$('#herr').textContent=err;return}
+    const id=S.sheet.id,o={name:V('hn'),freq:q,n:n||1,days,kind:amt?'amount':'check',goal:amt?+V('hg'):1,unit:amt?V('hu'):'',from:V('hs')};if(!id)o.made=Date.now();
+    shut();save(hp(id||newId()),o)}
+  if(f==='af'){const s=S.sheet,h=mhab(s.id),v=+V('av')||0;shut();setVal(h,s.n,Math.max(0,v))}
+  if(f==='wf'){const u=unit(),k=u==='kg'?+V('w1'):u==='lb'?+V('w1')/LB:(+V('w1')*14+(+V('w2')||0))/LB,n=num(V('wd')),old=S.sheet.n;
+    if(!(k>=20&&k<=400)){$('#werr').textContent='That doesn\'t look like a weight in '+({kg:'kilograms',lb:'pounds',st:'stones'})[u]+'.';return}
+    if(n>today()){$('#werr').textContent='The date can\'t be in the future.';return}
+    shut();if(old&&old!==n)putW(old,null);putW(n,Math.round(k*1000)/1000)}
+  if(f==='sf'){const g=+V('sg')||0,k=$('#sg').dataset.u==='kg'?g:g/LB;if(g&&!(k>=20&&k<=400)){$('#serr').textContent='That goal doesn\'t look like a weight.';return}
+    const o={name:V('sn'),unit:V('su'),goalKg:Math.round(k*1000)/1000};shut();save('people/'+uid,o)}});
+let W0=0;const ro=new ResizeObserver(()=>{if(main.clientWidth!==W0){W0=main.clientWidth;redraw()}});ro.observe(main);
+let T0=today();const roll=()=>{if(today()!==T0){T0=today();render()}};setInterval(roll,30000);document.addEventListener('visibilitychange',roll);
+
+/* ---------- start ---------- */
+const FORMS={habit:s=>habitSheet(s.id?mhab(s.id):{},s.id),amount:s=>{const h=mhab(s.id);h&&amountSheet(h,s.n)},weigh:s=>weighSheet(s.n),settings:settingsSheet};
+function boot(d={}){
+  for(const k of['tab','who','day','grain','range'])if(d[k]!==undefined)S[k]=d[k];let back=d.sheet;
+  window.claude?.hot?.snapshot(()=>({tab:S.tab,who:S.who,day:S.day,grain:S.grain,range:S.range,sheet:S.sheet&&FORMS[S.sheet.t]?{s:S.sheet,v:[...dlg.querySelectorAll('input,select')].map(e=>[e.id,e.type==='checkbox'?e.checked:e.value])}:null}));
+  (async()=>{
+    const no=m=>{main.innerHTML=`<div class="empty"><h2 style="margin-top:0">Can't open the calendar</h2><p>${m}</p></div>`};
+    const timer=setTimeout(()=>{if(loaded){stale=true;render()}else no('The saved data can\'t be reached yet. It will appear here once the connection is back.')},12000);
+    const [u,s]=await Promise.all([window.claude?.use('user'),window.claude?.use('db')]);
+    db=s;uid=(await u?.id())??null;
+    if(!db){clearTimeout(timer);return no('Close the page and open it again.')}
+    listen('people',s=>{
+      for(const x of s.docs)for(const c of['habits','logs','weight'])listen(`people/${x.id}/${c}`,()=>{if(back&&c==='habits'&&x.id===uid){const b=back;back=null;setTimeout(()=>{FORMS[b.s.t](b.s);for(const [i,v] of b.v){const e=document.getElementById(i);if(e)typeof v==='boolean'?e.checked=v:e.value=v}sync()})}});
+      if(!s.metadata.fromCache){clearTimeout(timer);stale=false;loaded=true}else if(s.docs.some(x=>x.id===uid))loaded=true});
+  })().catch(()=>{main.innerHTML='<p class="err">Something went wrong while opening. Close the page and open it again.</p>'})}
+window.claude?.hot?.ready?window.claude.hot.ready(d=>boot(d||{})):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
